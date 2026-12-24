@@ -1,1 +1,1 @@
-# SofaBatonX2API
+# Kodi Rest API
