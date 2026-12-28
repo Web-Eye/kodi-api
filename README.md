@@ -139,3 +139,8 @@ sudo systemctl restart kodi-api
 # Stop
 sudo systemctl stop kodi-api
 ```
+
+## LogRotate (optional)
+```
+sudo cp install/logrotated/kodi-api etc/logrotate.d/kodi-api
+```

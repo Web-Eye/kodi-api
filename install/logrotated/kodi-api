@@ -1,0 +1,12 @@
+## location: /etc/logrotate.d/kodi-api
+
+/var/log/kodi_api.log {
+    weekly
+    rotate 8
+    compress
+    delaycompress
+    missingok
+    notifempty
+    copytruncate
+    su root root
+}
