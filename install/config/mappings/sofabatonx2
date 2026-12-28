@@ -1,0 +1,109 @@
+{
+  "name": "SOFABATONX2",
+  "mapping": {
+    "KEY_UP": {
+      "press": { "key": "up" },
+      "hold": null
+    },
+    "KEY_RIGHT": {
+      "press": { "key": "right" },
+      "hold": null
+    },
+    "KEY_DOWN": {
+      "press": { "key": "down" },
+      "hold": null
+    },
+    "KEY_LEFT": {
+      "press": { "key": "left" },
+      "hold": null
+    },
+    "KEY_ENTER": {
+      "press": { "key": "enter" },
+      "hold": null
+    },
+    "KEY_BACK": {
+      "press": { "key": "backspace" },
+      "hold": null
+    },
+    "KEY_PLAYPAUSE": {
+      "press": { "key": "play_pause" },
+      "hold": null
+    },
+    "KEY_STOP": {
+      "press": { "key": "Stop" },
+      "hold": null
+    },
+    "KEY_HOME": {
+      "press": { "key": "escape" },
+      "hold": null
+    },
+    "KEY_VOLUMEUP": {
+      "press": { "key": "volume_up" },
+      "hold": null
+    },
+    "KEY_VOLUMEDOWN": {
+      "press": { "key": "volume_down" },
+      "hold": null
+    },
+    "KEY_VOLUMEMUTE": {
+      "press": { "key": "volume_mute" },
+      "hold": null
+    },
+    "KEY_K": {
+      "press": { "key": "k" },
+      "hold": null
+    },
+    "KEY_PROGRAM": {
+      "press": { "key": "e" },
+      "hold": null
+    },
+    "KEY_I": {
+      "press": { "key": "i" },
+      "hold": null
+    },
+    "KEY_C": {
+      "press": { "key": "red" },
+      "hold": null
+    },
+    "KEY_D": {
+      "press": { "key": "green" },
+      "hold": null
+    },
+    "KEY_A": {
+      "press": { "key": "yellow" },
+      "hold": null
+    },
+    "KEY_B": {
+      "press": { "key": "blue" },
+      "hold": null
+    },
+    "KEY_REWIND": {
+      "press": { "action": "Action(Rewind)" },
+      "hold": null
+    },
+    "KEY_FASTFORWARD": {
+      "press": { "action": "Action(FastForward)" },
+      "hold": null
+    },
+    "KEY_PREVIOUSSONG": {
+      "press": { "action": "Action(SkipPrevious)" },
+      "hold": null
+    },
+    "KEY_NEXTSONG": {
+      "press": { "action": "Action(SkipNext)" },
+      "hold": null
+    },
+    "KEY_ESC": {
+      "press": { "action": "Action(ContextMenu)" },
+      "hold": null
+    },
+    "KEY_CHANNELUP": {
+      "press": { "action": "Action(PageUp)" },
+      "hold": null
+    },
+    "KEY_CHANNELDOWN": {
+      "press": { "action": "Action(PageDown)" },
+      "hold": null
+    }
+  }
+}
