@@ -35,6 +35,39 @@ sudo .venv/bin/pip install --upgrade pip
 sudo .venv/bin/pip install .
 ```
 
+## ReInstall / Update
+The application can be updated by installing a new release over the existing installation.
+
+```bash
+# Stop service
+sudo systemctl stop kodi-api
+
+# Backup current installation (optional)
+sudo cp -a /opt/kodi-api /opt/kodi-api.bak
+
+# Extract new release
+cd /opt
+sudo tar -xzf kodi-api-<version>.tar.gz
+
+# Replace application files
+sudo rm -rf /opt/kodi-api
+sudo mv /opt/kodi-api-<version> /opt/kodi-api
+sudo chown -R root:root /opt/kodi-api
+
+# Reinstall application
+cd /opt/kodi-api
+sudo .venv/bin/pip install --force-reinstall .
+
+# Start service
+sudo systemctl start kodi-api
+
+# Check status and logs
+sudo systemctl status kodi-api
+sudo journalctl -u kodi-api -f
+```
+
+**Note:** Configuration files, certificates and log files are stored outside the application directory and are not affected by the update.
+
 ## Setup
 
 ### Config
