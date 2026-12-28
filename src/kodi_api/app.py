@@ -11,7 +11,7 @@ from kodi_api.routes.misc import misc_bp
 from kodi_api.routes.kodi import kodi_bp
 
 
-if __name__ == '__main__':
+def create_app():
 
     configPath = getDefaultConfigPath()
     mappingPath = get_mappingPath(configPath)
@@ -51,12 +51,26 @@ if __name__ == '__main__':
             client = item['kodi_client']
             await client.stop()
 
-    certfile = config['api']['certfile']
-    keyfile = config['api']['keyfile']
+    return app
+
+app = create_app()
+
+
+if __name__ == '__main__':
+    certfile = app.config['api']['certfile']
+    keyfile = app.config['api']['keyfile']
 
     if certfile and keyfile:
-        app.run(host=config['api']['host'], port=config['api']['port'], certfile=certfile, keyfile=keyfile)
+        app.run(
+            host=app.config['api']['host'],
+            port=app.config['api']['port'],
+            certfile=certfile,
+            keyfile=keyfile,
+            debug=(app.logger.level == logging.DEBUG)
+        )
     else:
-        app.run(host=config['api']['host'], port=config['api']['port'], debug=(logger.level == logging.DEBUG))
-
-
+        app.run(
+            host=app.config['api']['host'],
+            port=app.config['api']['port'],
+            debug=(app.logger.level == logging.DEBUG)
+        )

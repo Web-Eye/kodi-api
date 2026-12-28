@@ -52,6 +52,10 @@ sudo chmod 750 /etc/kodi-api/certs
 sudo chmod 750 /etc/kodi-api/mappings
 sudo chmod 640 /etc/kodi-api/kodi_api.config
 sudo find /etc/kodi-api/mappings -type f -exec chmod 640 {} \;
+
+sudo touch /var/log/kodi_api.log
+sudo chown root:kodi /var/log/kodi_api.log
+sudo chmod 660 /var/log/kodi_api.log
 ```
 
 ### Certificates
@@ -64,7 +68,8 @@ sudo openssl req -x509 -nodes -days 3650 \
     -subj "/CN=kodi-api" \
     -addext "subjectAltName=DNS:kodi-api,IP:192.168.1.100"
 
-sudo chown kodi:kodi /etc/kodi-api/certs/kodi-api.key
+sudo chown root:kodi /etc/kodi-api/certs/kodi-api.key
+sudo chown root:kodi /etc/kodi-api/certs/kodi-api.pem
 sudo chmod 600 /etc/kodi-api/certs/kodi-api.key
 sudo chmod 640 /etc/kodi-api/certs/kodi-api.pem
 ```
