@@ -95,17 +95,26 @@ async def after_request(response):
 @kodi_bp.route('/<server>/keyboard/sendkey', methods=['POST'])
 async def send_key(server):
     start = time.perf_counter()
-    current_app.logger.debug(f'sendkey.start')
+    current_app.logger.debug('sendkey.start')
 
     kodi_client, mapping, error_payload, error_code = get_client(server)
+
+    timemark = time.perf_counter()
+    current_app.logger.debug(
+        f'sendkey.get_client: {(timemark - start) * 1000:.3f} ms'
+    )
+
     if kodi_client is None or mapping is None:
         return error_payload, error_code
 
+    start = timemark
     data = await request.get_json()
 
     timemark = time.perf_counter()
-    elapsed = (timemark - start) * 1000
-    current_app.logger.debug(f'sendkey.get_json: {elapsed}')
+    current_app.logger.debug(
+        f'sendkey.get_json: {(timemark - start) * 1000:.3f} ms'
+    )
+
     start = timemark
 
     _type = "stroke"

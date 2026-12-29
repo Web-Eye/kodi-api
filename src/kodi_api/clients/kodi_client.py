@@ -8,9 +8,10 @@ from kodi_api.clients.xbmc_client import XBMCClient
 
 class KodiClient:
 
-    def __init__(self, name = "", ip= "127.0.0.1", eventport=9777, webport=8000, logger=None):
+    def __init__(self, name = "", ip= "127.0.0.1", eventport=9777, webport=8000, keysleeptime = 30, logger=None):
         self._logger = logger
         self.name = name
+        self._keysleeptime = keysleeptime
 
         self._logger.debug(f'Initializing Kodi client: {self.name}')
 
@@ -135,7 +136,7 @@ class KodiClient:
         )
 
         sleep_start = time.perf_counter()
-        await KodiClient._sleep_at_least(0.03)
+        await KodiClient._sleep_at_least(self._keysleeptime / 1000)
         sleep_elapsed = (time.perf_counter() - sleep_start) * 1000
 
         self._logger.debug(

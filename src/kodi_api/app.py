@@ -39,7 +39,7 @@ def create_app():
     async def startup():
         logger.info('Initializing Kodi API')
         for name, item in config['xbmc'].items():
-            item['kodi_client'] = KodiClient(name=name, ip=item['host'], eventport=item['eventport'], webport=item['webport'], logger=logger)
+            item['kodi_client'] = KodiClient(name=name, ip=item['host'], eventport=item['eventport'], webport=item['webport'], keysleeptime=item['keysleeptime'],  logger=logger)
             if item['mapping'] not in config['mappings'].keys():
                 if mappingPath is not None:
                     config['mappings'][item['mapping']] = read_mapping(mappingPath, item['mapping'])

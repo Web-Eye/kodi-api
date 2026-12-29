@@ -86,6 +86,9 @@ def getConfig(configPath):
         if 'webport' not in item:
             item['webport'] = 8080
 
+        if 'keysleeptime' not in item:
+            item['keysleeptime'] = 30
+
     _config['mappings'] = {}
 
     return _config
