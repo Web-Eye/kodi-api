@@ -2,15 +2,18 @@
 # Copyright 2026 WebEye
 
 import asyncio
-from asyncio import sleep
+import time
 
 from quart import Blueprint, current_app, request, jsonify
+from itertools import count
 
 from network.ssh import SSH
 from network.ping import Ping
 from network.wake_on_lan import WakeOnLan
 
+request_counter = count(1)
 kodi_bp = Blueprint('kodi', __name__)
+
 
 def get_host(server):
     host = current_app.config['xbmc'].get(server)
@@ -55,23 +58,55 @@ def get_mapping(mapping, key, event_type):
 
     return command.get('key'), command.get('action')
 
+async def sleep_at_least(seconds):
+    deadline = time.perf_counter() + seconds
+
+    while True:
+        remaining = deadline - time.perf_counter()
+
+        if remaining <= 0:
+            return
+
+        await asyncio.sleep(remaining)
+
 @kodi_bp.before_request
 async def check_api_key():
+    start = time.perf_counter()
+    request_id = next(request_counter)
+    current_app.logger.debug(f'BEFORE [{request_id}]: --------------------------------')
+
     expected_key = current_app.config.get('api', {}).get('API_KEY')
     provided_key = request.headers.get('X-API-Key')
 
     if not expected_key or provided_key != expected_key:
         return jsonify({'error': 'Unauthorized'}), 401
 
+
+    elapsed = (time.perf_counter() - start) * 1000
+    current_app.logger.debug(f'check_api_key.Finished: {elapsed}')
+
     return None
+
+@kodi_bp.after_request
+async def after_request(response):
+    current_app.logger.debug(f'AFTER: --------------------------------')
+    return response
 
 @kodi_bp.route('/<server>/keyboard/sendkey', methods=['POST'])
 async def send_key(server):
+    start = time.perf_counter()
+    current_app.logger.debug(f'sendkey.start')
+
     kodi_client, mapping, error_payload, error_code = get_client(server)
     if kodi_client is None or mapping is None:
         return error_payload, error_code
 
     data = await request.get_json()
+
+    timemark = time.perf_counter()
+    elapsed = (timemark - start) * 1000
+    current_app.logger.debug(f'sendkey.get_json: {elapsed}')
+    start = timemark
 
     _type = "stroke"
     if data.get('type') is not None:
@@ -95,6 +130,13 @@ async def send_key(server):
             error_code = 503
             msg = f"Unknown keyboard type: {_type}"
 
+        timemark = time.perf_counter()
+        elapsed = (timemark - start) * 1000
+        if elapsed < 21:
+            current_app.logger.debug(f'[POTENTIAL ERROR] sendkey.Finished: {elapsed}')
+        else:
+            current_app.logger.debug(f'sendkey.Finished: {elapsed}')
+
         return get_response(error_code, msg)
     elif action:
         error_code, msg = await kodi_client.send_action(action)
@@ -104,7 +146,25 @@ async def send_key(server):
     msg = f"Unreasonable Payload"
     return get_response(error_code, msg)
 
+@kodi_bp.route('/<server>/keyboard/test', methods=['GET'])
+async def test(server):
+    loop = asyncio.get_running_loop()
 
+    for i in range(20):
+        start_perf = time.perf_counter()
+        start_loop = loop.time()
+
+        await sleep_at_least(0.03)
+
+        elapsed_perf = (time.perf_counter() - start_perf) * 1000
+        elapsed_loop = (loop.time() - start_loop) * 1000
+
+        current_app.logger.info(
+            f'SLEEP TEST: perf={elapsed_perf:.3f} ms, '
+            f'loop={elapsed_loop:.3f} ms'
+        )
+
+    return "ok", 200
 
 @kodi_bp.route('/<server>/system/poweron', methods=['POST'])
 async def power_on(server):
@@ -117,7 +177,7 @@ async def power_on(server):
 
 async def shutdown_host(host, kodi_client):
     if await kodi_client.system_shutdown():
-        await sleep(5)
+        await sleep_at_least(5)
         if not await asyncio.to_thread(
                 Ping.is_server_up,
                 host['host']
