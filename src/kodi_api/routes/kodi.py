@@ -192,7 +192,7 @@ async def shutdown_host(host, kodi_client):
                 host['host']
         ):
             current_app.logger.debug(f'Successfully shutdown host {host["host"]} via Kodi')
-            await kodi_client.Stop()
+            await kodi_client.stop()
             return
 
     if 'ssh' not in host:
@@ -230,7 +230,7 @@ async def shutdown(server):
         name=f'shutdown-{server}'
     )
 
-    await kodi_client.Stop()
+    await kodi_client.stop()
     return {'status': 'ok'}
 
 async def reboot_host(host, kodi_client):
