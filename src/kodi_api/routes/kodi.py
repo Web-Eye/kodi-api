@@ -58,17 +58,6 @@ def get_mapping(mapping, key, event_type):
 
     return command.get('key'), command.get('action')
 
-async def sleep_at_least(seconds):
-    deadline = time.perf_counter() + seconds
-
-    while True:
-        remaining = deadline - time.perf_counter()
-
-        if remaining <= 0:
-            return
-
-        await asyncio.sleep(remaining)
-
 @kodi_bp.before_request
 async def check_api_key():
     request_id = next(request_counter)
@@ -162,7 +151,7 @@ async def power_on(server):
 
 async def shutdown_host(host, kodi_client):
     if await kodi_client.system_shutdown():
-        await sleep_at_least(5)
+        await asyncio.sleep(5)
         if not await asyncio.to_thread(
                 Ping.is_server_up,
                 host['host']
