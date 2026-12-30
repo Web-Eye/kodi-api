@@ -20,6 +20,7 @@ class KodiClient:
 
         self.is_connected = False
 
+        self._ping_reset_event = asyncio.Event()
         self._tasks = []
 
     async def stop(self):
@@ -65,10 +66,27 @@ class KodiClient:
             await asyncio.sleep(remaining)
 
     async def _xbmc_ping_loop(self):
-        while True:
-            await KodiClient._sleep_at_least(50)
-            self._logger.debug(f'XBMC.Ping to "{self.name}"')
-            self._xbmc_client.ping()
+        try:
+            while True:
+                try:
+                    self._logger.debug('XBMC-Ping: waiting')
+                    await asyncio.wait_for(
+                        self._ping_reset_event.wait(),
+                        timeout=55
+                    )
+                    self._logger.debug('XBMC-Ping: reset event received')
+                    self._ping_reset_event.clear()
+
+                except asyncio.TimeoutError:
+                    self._logger.debug('XBMC-Ping: timeout, sending ping')
+                    self._xbmc_client.ping()
+
+        except asyncio.CancelledError:
+            raise
+        finally:
+            task = asyncio.current_task()
+            if task in self._tasks:
+                self._tasks.remove(task)
 
     async def _rpc_ping_loop(self):
         while True:
@@ -88,6 +106,7 @@ class KodiClient:
         self._logger.debug(f'RCP.Ping to "{self.name}"')
         if await self._rpc_client.ping():
             self._xbmc_client.connect()
+            self._ping_reset_event.set()
             self.is_connected = True
 
             await self.start_background_tasks()
@@ -120,49 +139,50 @@ class KodiClient:
         start = timemark
 
         self._logger.debug(f'Sending keystroke: "{button}"')
-        self._xbmc_client.send_button(map='KB', button=button)
+        self._xbmc_client.queue_button(map='KB', button=button)
+        self._ping_reset_event.set()
 
         timemark = time.perf_counter()
         elapsed = (timemark - start) * 1000
         self._logger.debug(f'After sending keystroke: "{elapsed}"')
-        start = timemark
+        # start = timemark
 
-        loop = asyncio.get_running_loop()
-
-        self._logger.debug(
-            f'PERF: {time.perf_counter():.6f}, '
-            f'LOOP: {loop.time():.6f}, '
-            f'CLOCK: {time.get_clock_info("monotonic")}'
-        )
-
-        sleep_start = time.perf_counter()
-        await KodiClient._sleep_at_least(self._keysleeptime / 1000)
-        sleep_elapsed = (time.perf_counter() - sleep_start) * 1000
-
-        self._logger.debug(
-            f'Sleep requested: 30ms, actual: {sleep_elapsed:.3f}ms, '
-            f'loop: {id(asyncio.get_running_loop())}'
-        )
-
-        loop = asyncio.get_running_loop()
-
-        self._logger.debug(
-            f'PERF: {time.perf_counter():.6f}, '
-            f'LOOP: {loop.time():.6f}, '
-            f'CLOCK: {time.get_clock_info("monotonic")}'
-        )
-
-        timemark = time.perf_counter()
-        elapsed = (timemark - start) * 1000
-        self._logger.debug(f'Sending release_button: "{elapsed}"')
-        start = timemark
-
-        self._xbmc_client.release_button()
-
-        timemark = time.perf_counter()
-        elapsed = (timemark - start) * 1000
-
-        self._logger.debug(f'key_stroke successfully called: "{elapsed}"')
+        # loop = asyncio.get_running_loop()
+        #
+        # self._logger.debug(
+        #     f'PERF: {time.perf_counter():.6f}, '
+        #     f'LOOP: {loop.time():.6f}, '
+        #     f'CLOCK: {time.get_clock_info("monotonic")}'
+        # )
+        #
+        # sleep_start = time.perf_counter()
+        # await KodiClient._sleep_at_least(self._keysleeptime / 1000)
+        # sleep_elapsed = (time.perf_counter() - sleep_start) * 1000
+        #
+        # self._logger.debug(
+        #     f'Sleep requested: 30ms, actual: {sleep_elapsed:.3f}ms, '
+        #     f'loop: {id(asyncio.get_running_loop())}'
+        # )
+        #
+        # loop = asyncio.get_running_loop()
+        #
+        # self._logger.debug(
+        #     f'PERF: {time.perf_counter():.6f}, '
+        #     f'LOOP: {loop.time():.6f}, '
+        #     f'CLOCK: {time.get_clock_info("monotonic")}'
+        # )
+        #
+        # timemark = time.perf_counter()
+        # elapsed = (timemark - start) * 1000
+        # self._logger.debug(f'Sending release_button: "{elapsed}"')
+        # start = timemark
+        #
+        # self._xbmc_client.release_button()
+        #
+        # timemark = time.perf_counter()
+        # elapsed = (timemark - start) * 1000
+        #
+        # self._logger.debug(f'key_stroke successfully called: "{elapsed}"')
         return 200, None
 
     async def key_press(self, button):
@@ -170,6 +190,7 @@ class KodiClient:
             return 503, f'Unable to connect to Kodi server "{self.name}"'
 
         self._xbmc_client.send_button(map='KB', button=button)
+        self._ping_reset_event.set()
         return 200, None
 
     async def key_release(self):
@@ -177,6 +198,7 @@ class KodiClient:
             return 503, f'Unable to connect to Kodi server "{self.name}"'
 
         self._xbmc_client.release_button()
+        self._ping_reset_event.set()
         return 200, None
 
     async def send_action(self, actionmessage):
@@ -184,6 +206,7 @@ class KodiClient:
             return 503, f'Unable to connect to Kodi server "{self.name}"'
 
         self._xbmc_client.send_action(actionmessage)
+        self._ping_reset_event.set()
         return 200, None
 
     async def system_shutdown(self):

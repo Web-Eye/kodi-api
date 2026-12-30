@@ -71,19 +71,14 @@ async def sleep_at_least(seconds):
 
 @kodi_bp.before_request
 async def check_api_key():
-    start = time.perf_counter()
     request_id = next(request_counter)
-    current_app.logger.debug(f'BEFORE [{request_id}]: --------------------------------')
+    current_app.logger.debug(f'BEFORE [{request_id}] [{str(request.url)}]: --------------------------------')
 
     expected_key = current_app.config.get('api', {}).get('API_KEY')
     provided_key = request.headers.get('X-API-Key')
 
     if not expected_key or provided_key != expected_key:
         return jsonify({'error': 'Unauthorized'}), 401
-
-
-    elapsed = (time.perf_counter() - start) * 1000
-    current_app.logger.debug(f'check_api_key.Finished: {elapsed}')
 
     return None
 
@@ -141,10 +136,11 @@ async def send_key(server):
 
         timemark = time.perf_counter()
         elapsed = (timemark - start) * 1000
-        if elapsed < 21:
-            current_app.logger.debug(f'[POTENTIAL ERROR] sendkey.Finished: {elapsed}')
-        else:
-            current_app.logger.debug(f'sendkey.Finished: {elapsed}')
+        # if elapsed < 21:
+        #     current_app.logger.debug(f'[POTENTIAL ERROR] sendkey.Finished: {elapsed}')
+        # else:
+        #     current_app.logger.debug(f'sendkey.Finished: {elapsed}')
+        current_app.logger.debug(f'sendkey.Finished: {elapsed}')
 
         return get_response(error_code, msg)
     elif action:
@@ -154,26 +150,6 @@ async def send_key(server):
     error_code = 503
     msg = f"Unreasonable Payload"
     return get_response(error_code, msg)
-
-@kodi_bp.route('/<server>/keyboard/test', methods=['GET'])
-async def test(server):
-    loop = asyncio.get_running_loop()
-
-    for i in range(20):
-        start_perf = time.perf_counter()
-        start_loop = loop.time()
-
-        await sleep_at_least(0.03)
-
-        elapsed_perf = (time.perf_counter() - start_perf) * 1000
-        elapsed_loop = (loop.time() - start_loop) * 1000
-
-        current_app.logger.info(
-            f'SLEEP TEST: perf={elapsed_perf:.3f} ms, '
-            f'loop={elapsed_loop:.3f} ms'
-        )
-
-    return "ok", 200
 
 @kodi_bp.route('/<server>/system/poweron', methods=['POST'])
 async def power_on(server):
