@@ -2,15 +2,18 @@
 # Copyright 2026 WebEye
 
 import asyncio
-from asyncio import sleep
+import time
 
 from quart import Blueprint, current_app, request, jsonify
+from itertools import count
 
 from network.ssh import SSH
 from network.ping import Ping
 from network.wake_on_lan import WakeOnLan
 
+request_counter = count(1)
 kodi_bp = Blueprint('kodi', __name__)
+
 
 def get_host(server):
     host = current_app.config['xbmc'].get(server)
@@ -57,6 +60,9 @@ def get_mapping(mapping, key, event_type):
 
 @kodi_bp.before_request
 async def check_api_key():
+    request_id = next(request_counter)
+    current_app.logger.debug(f'BEFORE [{request_id}] [{str(request.url)}]: --------------------------------')
+
     expected_key = current_app.config.get('api', {}).get('API_KEY')
     provided_key = request.headers.get('X-API-Key')
 
@@ -65,13 +71,35 @@ async def check_api_key():
 
     return None
 
+@kodi_bp.after_request
+async def after_request(response):
+    current_app.logger.debug(f'AFTER: --------------------------------')
+    return response
+
 @kodi_bp.route('/<server>/keyboard/sendkey', methods=['POST'])
 async def send_key(server):
+    start = time.perf_counter()
+    current_app.logger.debug('sendkey.start')
+
     kodi_client, mapping, error_payload, error_code = get_client(server)
+
+    timemark = time.perf_counter()
+    current_app.logger.debug(
+        f'sendkey.get_client: {(timemark - start) * 1000:.3f} ms'
+    )
+
     if kodi_client is None or mapping is None:
         return error_payload, error_code
 
+    start = timemark
     data = await request.get_json()
+
+    timemark = time.perf_counter()
+    current_app.logger.debug(
+        f'sendkey.get_json: {(timemark - start) * 1000:.3f} ms'
+    )
+
+    start = timemark
 
     _type = "stroke"
     if data.get('type') is not None:
@@ -95,6 +123,14 @@ async def send_key(server):
             error_code = 503
             msg = f"Unknown keyboard type: {_type}"
 
+        timemark = time.perf_counter()
+        elapsed = (timemark - start) * 1000
+        # if elapsed < 21:
+        #     current_app.logger.debug(f'[POTENTIAL ERROR] sendkey.Finished: {elapsed}')
+        # else:
+        #     current_app.logger.debug(f'sendkey.Finished: {elapsed}')
+        current_app.logger.debug(f'sendkey.Finished: {elapsed}')
+
         return get_response(error_code, msg)
     elif action:
         error_code, msg = await kodi_client.send_action(action)
@@ -103,8 +139,6 @@ async def send_key(server):
     error_code = 503
     msg = f"Unreasonable Payload"
     return get_response(error_code, msg)
-
-
 
 @kodi_bp.route('/<server>/system/poweron', methods=['POST'])
 async def power_on(server):
@@ -117,13 +151,13 @@ async def power_on(server):
 
 async def shutdown_host(host, kodi_client):
     if await kodi_client.system_shutdown():
-        await sleep(5)
+        await asyncio.sleep(5)
         if not await asyncio.to_thread(
                 Ping.is_server_up,
                 host['host']
         ):
             current_app.logger.debug(f'Successfully shutdown host {host["host"]} via Kodi')
-            await kodi_client.Stop()
+            await kodi_client.stop()
             return
 
     if 'ssh' not in host:
@@ -161,7 +195,7 @@ async def shutdown(server):
         name=f'shutdown-{server}'
     )
 
-    await kodi_client.Stop()
+    await kodi_client.stop()
     return {'status': 'ok'}
 
 async def reboot_host(host, kodi_client):

@@ -24,12 +24,10 @@ class RPCClient:
         }
 
         try:
-            self._logger.debug(f'Sending JSONRPC {p}')
             response = await self._client.post(self._api_url, json=p)
             response.raise_for_status()
 
             result = response.json()
-            self._logger.debug(f'receiving jsonrpc {str(result)}')
             return result.get('result') == 'pong'
 
         except httpx.HTTPError as e:

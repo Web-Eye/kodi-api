@@ -36,7 +36,8 @@ sudo .venv/bin/pip install .
 ```
 
 ## ReInstall / Update
-The application can be updated by installing a new release over the existing installation.
+
+The application can be updated by installing a new release over the existing installation. The existing Python virtual environment (`.venv`) is preserved.
 
 ```bash
 # Stop service
@@ -49,9 +50,11 @@ sudo cp -a /opt/kodi-api /opt/kodi-api.bak
 cd /opt
 sudo tar -xzf kodi-api-<version>.tar.gz
 
-# Replace application files
-sudo rm -rf /opt/kodi-api
-sudo mv /opt/kodi-api-<version> /opt/kodi-api
+# Replace application files, preserving .venv
+sudo rsync -a --delete --exclude='.venv/' \
+    /opt/kodi-api-<version>/ /opt/kodi-api/
+
+# Set ownership
 sudo chown -R root:root /opt/kodi-api
 
 # Reinstall application
@@ -66,7 +69,7 @@ sudo systemctl status kodi-api
 sudo journalctl -u kodi-api -f
 ```
 
-**Note:** Configuration files, certificates and log files are stored outside the application directory and are not affected by the update.
+**Note:** The existing virtual environment is preserved during the update. Configuration files, certificates and log files are stored outside the application directory and are not affected by the update.
 
 ## Setup
 

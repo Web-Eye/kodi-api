@@ -2,6 +2,7 @@
 # -*- coding: utf-8 -*-
 
 #   Copyright (C) 2008-2013 Team XBMC
+#   Copyright (C) 2026 WebEye
 #
 #   This program is free software; you can redistribute it and/or modify
 #   it under the terms of the GNU General Public License as published by
@@ -580,6 +581,27 @@ class XBMCClient:
                   "printscreen", "minus", "x", etc.
         """
         packet = PacketBUTTON(map_name=str(map), button_name=str(button), amount=amount)
+        packet.send(self.sock, self.addr, self.uid)
+
+    def queue_button(self, map="", button="", amount=0):
+        """Send a button event to XBMC
+        Keyword arguments:
+        map -- a combination of map_name and button_name refers to a
+               mapping in the user's Keymap.xml or Lircmap.xml.
+               map_name can be one of the following:
+                   "KB" => standard keyboard map ( <keyboard> section )
+                   "XG" => xbox gamepad map ( <gamepad> section )
+                   "R1" => xbox remote map ( <remote> section )
+                   "R2" => xbox universal remote map ( <universalremote>
+                           section )
+                   "LI:devicename" => LIRC remote map where 'devicename' is the
+                                      actual device's name
+        button -- a button name defined in the map specified in map, above.
+                  For example, if map is "KB" referring to the <keyboard>
+                  section in Keymap.xml then, valid buttons include
+                  "printscreen", "minus", "x", etc.
+        """
+        packet = PacketBUTTON(repeat=0, queue=1, map_name=str(map), button_name=str(button), amount=amount)
         packet.send(self.sock, self.addr, self.uid)
 
     def send_button_state(self, map="", button="", amount=0, down=0, axis=0):
