@@ -125,10 +125,6 @@ async def send_key(server):
 
         timemark = time.perf_counter()
         elapsed = (timemark - start) * 1000
-        # if elapsed < 21:
-        #     current_app.logger.debug(f'[POTENTIAL ERROR] sendkey.Finished: {elapsed}')
-        # else:
-        #     current_app.logger.debug(f'sendkey.Finished: {elapsed}')
         current_app.logger.debug(f'sendkey.Finished: {elapsed}')
 
         return get_response(error_code, msg)
