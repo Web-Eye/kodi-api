@@ -179,6 +179,9 @@ async def shutdown_host(host, kodi_client):
         receive_exit_status=False
     )
 
+    await kodi_client.stop()
+    return
+
 @kodi_bp.route('/<server>/system/shutdown', methods=['POST'])
 async def shutdown(server):
     host, error_payload, error_code = get_host(server)
@@ -195,7 +198,6 @@ async def shutdown(server):
         name=f'shutdown-{server}'
     )
 
-    await kodi_client.stop()
     return {'status': 'ok'}
 
 async def reboot_host(host, kodi_client):

@@ -26,10 +26,14 @@ class KodiClient:
     async def stop(self):
         self._logger.debug(f'Stopping Kodi client: {self.name}')
         await self.stop_background_tasks()
-        await self._rpc_client.close()
         if self.is_connected:
             self._xbmc_client.close()
             self.is_connected = False
+
+    async def shutdown(self):
+        self._logger.debug(f'Shutdown Kodi client: {self.name}')
+        await self.stop()
+        await self._rpc_client.close()
 
     async def start_background_tasks(self):
         self._tasks = [

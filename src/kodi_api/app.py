@@ -49,7 +49,7 @@ def create_app():
         logger.info('Shutting down')
         for item in app.config['xbmc'].values():
             client = item['kodi_client']
-            await client.stop()
+            await client.shutdown()
 
     return app
 
